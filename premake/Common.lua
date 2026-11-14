@@ -17,6 +17,9 @@ include "Make.lua"
 -- `otherwise` ends the error when it cannot be fetched. Never a tool committed: see CLAUDE.md.
 JBUILD_TOOLS = path.getabsolute(_SCRIPT_DIR .. "/../tools")
 
+-- Headers jbuild forces into every file it builds (common_workspace)
+JBUILD_INCLUDE = path.getabsolute(_SCRIPT_DIR .. "/../include")
+
 function jbuild_fetch(tool, otherwise)
 	local root = JBUILD_TOOLS .. "/" .. tool.name .. "/" .. tool.version
 
@@ -211,8 +214,19 @@ function common_workspace()
 		-- A failed STL check (_STL_VERIFY) calls abort(), not _invoke_watson: _invoke_watson fails fast,
 		-- past any invalid parameter handler and the unhandled exception filter, so a crash handler never
 		-- saw it and the program just vanished. abort() raises SIGABRT, which a crash handler can catch.
-		"_MSVC_STL_USE_ABORT_AS_DOOM_FUNCTION"
+		"_MSVC_STL_USE_ABORT_AS_DOOM_FUNCTION",
+		-- rand_s is declared only when this comes before stdlib.h, which StlAbort.h (below) now always
+		-- is. Empty, as the headers that define it themselves (Galactic's GalacticWin32.h, mongoose)
+		-- define it, so theirs is no redefinition.
+		"_CRT_RAND_S="
 	}
+
+	-- That define makes the STL call ::abort() but declare nothing (yvals.h only names it), so a file
+	-- whose first include is an STL header with a check in it - <atomic>, in RadioTest - failed to
+	-- compile in Debug ("'abort' is not a member of the global namespace"). StlAbort.h gives every C++
+	-- file the CRT's declaration first; C files get nothing from it, as stdlib.h there also defines
+	-- min and max. The Makefiles leave out what the workspace forces (Make.lua): Windows' build alone.
+	forceincludes { JBUILD_INCLUDE .. "/StlAbort.h" }
 
 	-- Workspace scope, searched BEFORE anything a project links: the linker takes the first
 	-- definition found, so a static lib defining a Windows API name wins if first - SpiderMonkey's
