@@ -226,7 +226,13 @@ function common_workspace()
 	-- compile in Debug ("'abort' is not a member of the global namespace"). StlAbort.h gives every C++
 	-- file the CRT's declaration first; C files get nothing from it, as stdlib.h there also defines
 	-- min and max. The Makefiles leave out what the workspace forces (Make.lua): Windows' build alone.
-	forceincludes { JBUILD_INCLUDE .. "/StlAbort.h" }
+	--
+	-- Forced by its bare name and found on the include path: premake writes a forced include's path
+	-- relative to the project (..\..\jbuild\include\StlAbort.h), and cl looks for a relative /FI from
+	-- each source's own folder and each /I, never the project's - so it was found only from a source
+	-- exactly two folders below the root, as Galactic's src/<Module>/ are, and not from one deeper.
+	includedirs { JBUILD_INCLUDE }
+	forceincludes { "StlAbort.h" }
 
 	-- Workspace scope, searched BEFORE anything a project links: the linker takes the first
 	-- definition found, so a static lib defining a Windows API name wins if first - SpiderMonkey's
