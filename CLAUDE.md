@@ -15,6 +15,9 @@ build, install, and link, across three generators that must stay in lockstep. Th
   (gitignored): by `JBuild.ps1` on Windows (premake's Windows release, through `tools/fetch.ps1`, SHA-256 checked),
   by `make/premake.sh` elsewhere. The one version pin is `premake.sh`'s `VERSION=`, which `JBuild.ps1` reads; a new
   version also needs the Windows zip's hash in `JBuild.ps1`. Nothing to install either way.
+  Where premake publishes no build (FreeBSD, Linux on ARM) `premake.sh` builds it from source, and also where the
+  published one doesn't run (2026-12-12): beta8's Linux x86_64 build needs glibc 2.38, which Debian Bullseye (2.31)
+  hasn't, so it checks the binary with `--version` and builds instead.
 - **`JBuild.ps1` (at the jbuild root) is the shared premake driver**: it maps friendly params to premake
   options, runs premake (`tools/premake/<version>/premake5.exe`) against the CONSUMER's `premake5.lua` (via `-Root`, which
   defaults to jbuild's parent), then **discovers** and optionally MSBuilds the generated `.sln`. The solution

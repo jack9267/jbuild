@@ -4,7 +4,8 @@
 # have renamed and removed what jbuild's Lua calls, so a change of version is made here, on purpose.
 #
 # premake publishes macOS and Linux x86_64 builds, checked against the SHA-256 below; anywhere else
-# (FreeBSD, Linux on ARM) it is built from the release's source, as premake documents.
+# (FreeBSD, Linux on ARM) it is built from the release's source, as premake documents - and so is it where the
+# published one does not run (beta8's Linux build needs glibc 2.38: Debian Bullseye has 2.31).
 set -e
 
 VERSION=5.0.0-beta8
@@ -16,7 +17,9 @@ JBUILD_ROOT=$(cd "$(dirname "$0")/.." && pwd)
 DIR="$JBUILD_ROOT/tools/premake/$VERSION"
 BIN="$DIR/premake5"
 
-if [ -x "$BIN" ]; then
+runs() { "$1" --version >/dev/null 2>&1; }
+
+if [ -x "$BIN" ] && runs "$BIN"; then
 	echo "$BIN"
 	exit 0
 fi
@@ -56,8 +59,15 @@ if [ -n "$ASSET" ]; then
 		exit 1
 	fi
 	tar -xzf "$WORK/premake.tar.gz" -C "$WORK"
-	mv "$WORK/premake5" "$BIN"
-else
+	if runs "$WORK/premake5"; then
+		mv "$WORK/premake5" "$BIN"
+	else
+		echo "premake.sh: the published premake $VERSION does not run here (an older C library?)" >&2
+		ASSET=
+	fi
+fi
+
+if [ -z "$ASSET" ]; then
 	# No published build for this machine. GitHub's tag archive is not byte-stable, so there is no
 	# checksum to hold it to; it is what premake's own instructions build from.
 	case "$(uname -s)" in
@@ -69,7 +79,9 @@ else
 	echo "premake.sh: building premake $VERSION from source ($PLATFORM) - once, it takes a while" >&2
 	download "https://github.com/premake/premake-core/archive/refs/tags/v$VERSION.tar.gz" "$WORK/src.tar.gz"
 	tar -xzf "$WORK/src.tar.gz" -C "$WORK"
-	(cd "$WORK/premake-core-$VERSION" && $GMAKE -f Bootstrap.mak "$PLATFORM" >&2)
+	# Run from make, this inherits its command-line variables (MAKEFLAGS): TARGET=freebsd or android would become
+	# premake's own TARGET, and its bootstrap fails ("No rule to make target ... needed by 'freebsd'").
+	(cd "$WORK/premake-core-$VERSION" && MAKEFLAGS= MFLAGS= MAKELEVEL= $GMAKE -f Bootstrap.mak "$PLATFORM" >&2)
 	mv "$WORK/premake-core-$VERSION/bin/release/premake5" "$BIN"
 fi
 
