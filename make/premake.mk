@@ -81,6 +81,9 @@ $$($(1)_OBJS): CPPFLAGS += $(3) $(4)
 $$($(1)_LIB): $$($(1)_OBJS)
 	@mkdir -p $$(dir $$@)
 	$(ECHO) '$(_C_AR)[AR]$(_C_OFF) %s\n' '$$(@F)'
+	@# Made afresh: ar r adds to an archive already there (keeping objects of sources since removed), and on macOS
+	@# cannot change a universal one at all ("is a fat file").
+	$(Q)rm -f $$@
 	$(Q)$$(AR) rcs $$@ $$^
 endef
 

@@ -18,6 +18,9 @@ build, install, and link, across three generators that must stay in lockstep. Th
   Where premake publishes no build (FreeBSD, Linux on ARM) `premake.sh` builds it from source, and also where the
   published one doesn't run (2026-12-12): beta8's Linux x86_64 build needs glibc 2.38, which Debian Bullseye (2.31)
   hasn't, so it checks the binary with `--version` and builds instead.
+- **A static library is made afresh, never added to** (`common.mk`'s and `premake.mk`'s `[AR]` rules remove it before
+  `ar rcs`, 2026-12-12): `ar r` on an archive already there kept the objects of sources since removed, and on macOS it
+  cannot change a universal ("fat") archive at all - the second universal build failed "is a fat file".
 - **`JBuild.ps1` (at the jbuild root) is the shared premake driver**: it maps friendly params to premake
   options, runs premake (`tools/premake/<version>/premake5.exe`) against the CONSUMER's `premake5.lua` (via `-Root`, which
   defaults to jbuild's parent), then **discovers** and optionally MSBuilds the generated `.sln`. The solution
