@@ -26,9 +26,9 @@ INCLUDES += -I$(DEPS)/include -I$(DEPS)/include/mongoose7 -I$(DEPS)/include/lua5
 # Not when cross-compiling for Android: those would be the build machine's headers. There the
 # Dependencies include tree carries SDL's headers itself.
 #
-# FreeBSD has OpenSSL in its base system (/usr/include, /usr/lib) but curl and SDL2 are packages
-# (ftp/curl, devel/sdl20) under /usr/local, which its compiler does not search by default - on FreeBSD
-# itself, or in FREEBSD_SYSROOT with the packages unpacked over base.txz when cross-compiling.
+# FreeBSD's SDL2 is a package (devel/sdl20) under /usr/local, which its compiler does not search by default - on
+# FreeBSD itself, or in FREEBSD_SYSROOT with the package unpacked over base.txz when cross-compiling. (curl and TLS
+# are the Dependencies build's, as everywhere: base OpenSSL and the curl package are not used.)
 ifeq ($(PLATFORM),freebsd)
 FREEBSD_LOCAL := $(FREEBSD_SYSROOT)/usr/local
 # -idirafter: searched after every -I, so no package's header there (zlib, png, lua...) takes the place of
@@ -46,13 +46,17 @@ ifneq ($(wildcard /opt/vc/include/bcm_host.h),)
   PI_LDLIBS  := -lopenmaxil -lbcm_host -lvcos -lvchiq_arm
 endif
 
-# TLS: on Linux, LibreSSL from the Dependencies build, static (ssl_static, crypto_static, as macOS has it),
-# so a program runs on a machine without the libssl packages, and curl the same way (CURL_LDLIBS, which a
-# consumer puts before TLS_LDLIBS).
-# FreeBSD keeps its base system's OpenSSL, and Android the libraries it always had.
-ifeq ($(HOST_OS),Linux)
+# TLS: LibreSSL from the Dependencies build, static (ssl_static, crypto_static), and curl the same way
+# (CURL_LDLIBS, which a consumer puts before TLS_LDLIBS), so a program runs on a machine without the libcurl or
+# libssl packages - on Linux, FreeBSD (whose base OpenSSL differs between releases) and macOS/iOS alike.
+# Android keeps the libraries it always had.
+ifneq ($(filter Linux FreeBSD Darwin,$(HOST_OS)),)
   TLS_LDLIBS := -lssl_static -lcrypto_static
   CURL_LDLIBS := -lcurl_static
+  # What curl links on Apple, as its CMake does: SystemConfiguration for the system's proxy settings (macos.c).
+  ifeq ($(HOST_OS),Darwin)
+    CURL_LDLIBS += -framework SystemConfiguration -framework CoreFoundation
+  endif
 else
   TLS_LDLIBS := -lssl -lcrypto
   CURL_LDLIBS := -lcurl

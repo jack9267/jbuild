@@ -134,14 +134,15 @@ build, install, and link, across three generators that must stay in lockstep. Th
   --sysroot=<dir>`; `FREEBSD_ARCH`, `FREEBSD_VERSION` change it), lld (`-fuse-ld=lld`, in `TARGET_LDFLAGS`, which
   every link line carries - a consumer's own link rule must add it too) and llvm-ar/objcopy/strip. clang's
   FreeBSD driver already picks libc++.
-- **What comes from where**: OpenSSL is FreeBSD's base (`-lssl -lcrypto`, as Linux takes the system's); curl and
-  SDL2 are packages (`pkg install curl sdl2`) under `/usr/local`, which FreeBSD's compiler does not search -
-  `dependencies.mk` adds `$(FREEBSD_SYSROOT)/usr/local/{include,include/SDL2,lib}`. So a sysroot is FreeBSD's
-  `base.txz` unpacked, with those two packages unpacked over it. `JS` defaults to 0
-  there (`spidermonkey.mk`): no SpiderMonkey SDK is built for FreeBSD.
+- **What comes from where**: curl and TLS are the Dependencies build's, static, as on Linux and macOS (2026-12-12;
+  until then OpenSSL was FreeBSD's base and curl its package, so a program needed `pkg install curl` and broke between
+  base OpenSSL versions). SDL2 is still the package (`pkg install sdl2`) under `/usr/local`, which FreeBSD's compiler
+  does not search - `dependencies.mk` adds `$(FREEBSD_SYSROOT)/usr/local/{include,include/SDL2}` after every `-I`. So
+  a sysroot is FreeBSD's `base.txz` unpacked, with the sdl2 package unpacked over it. `JS` defaults to 0 there
+  (`spidermonkey.mk`), though SpiderMonkey esr140 cross-builds for FreeBSD (SpiderMonkeyBuilder's CLAUDE.md).
 - **`-Wl,--as-needed` on every FreeBSD link** (`TARGET_LDFLAGS`), as Debian's and Ubuntu's toolchains do by default:
   the headless engine links `-lSDL2` for one function its programs do not pull in, and FreeBSD's SDL2 package
-  needs X11, Mesa and Wayland. So SDL2 is needed to link, not to run - the programs' `NEEDED` is base plus libcurl.
+  needs X11, Mesa and Wayland. So SDL2 is needed to link, not to run - the programs' `NEEDED` is base alone.
 - **The sysroot** (2026-11-05, FreeBSD 14.5): `base.txz` from download.freebsd.org/releases/amd64/14.5-RELEASE
   (checked against its `MANIFEST`), `tar -xJf base.txz -C <dir> ./usr/include ./usr/lib ./lib`; then the `curl`
   and `sdl2` packages from pkg.freebsd.org/FreeBSD:14:amd64/quarterly, with curl's dependencies (brotli,
