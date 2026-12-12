@@ -4,7 +4,6 @@
 # So SUPPORT_WINXP (the output runs on XP) and USING_XP_TOOLSET (the build uses v141_xp) differ:
 #   vendor/WindowsSDK-xp-shim   USING_XP_TOOLSET  only that SDK lacks VersionHelpers.h etc.
 #   /Zc:threadSafeInit-         SUPPORT_WINXP     magic statics break in a LoadLibrary'd DLL on XP
-#   SpiderMonkey 52 vs 60       SUPPORT_WINXP
 #   this file                   both              v141_xp needs none of it
 
 if(MSVC AND CMAKE_VS_PLATFORM_TOOLSET MATCHES ".*_xp$")

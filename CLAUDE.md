@@ -163,7 +163,9 @@ build, install, and link, across three generators that must stay in lockstep. Th
 
 ## SpiderMonkey consumption
 - Choose the ESR with `SPIDERMONKEY_VERSION` (CMake `-D`) / `--spidermonkey-version` (premake); it drives the
-  SDK subdir (`esr<NN>`) and the lib name (`mozjs-<NN>`). `jspidermonkey_home` points at the SDK root
+  SDK subdir (`esr<NN>`) and the lib name (`mozjs-<NN>`). **The default is 140 in all three** (premake's
+  `--spidermonkey-version`, make's `SPIDERMONKEY_VERSION`, CMake's; make and CMake said 60 until 2026-12-12, and CMake
+  52 for XP, so a Linux build quietly looked for `esr60`). `jspidermonkey_home` points at the SDK root
   (`GitHub\SpiderMonkey`), whose `esr<NN>/{include,Lib/<plat>/<config>}` layout is produced by SpiderMonkeyBuilder.
 - **esr140+ consumers need two things when compiling any TU that includes the JS headers:** `/utf-8` (its
   bundled `{fmt}` headers enforce it with a `static_assert`) and **`XP_WIN` defined** (`mozilla/UniquePtrExtensions.h`

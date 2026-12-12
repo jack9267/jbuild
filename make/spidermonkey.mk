@@ -5,8 +5,8 @@
 #
 #      $(eval $(call module,JSScripting,JSScripting,$(SPIDERMONKEY_INCLUDE)))
 #
-#  Build without JS (no SDK needed) by passing JS=0. Non-XP Unix builds use esr60
-#  (see cmake/j-spidermonkey.cmake); override with SPIDERMONKEY_VERSION.
+#  Build without JS (no SDK needed) by passing JS=0. esr140 unless SPIDERMONKEY_VERSION says
+#  otherwise - the same default as premake's --spidermonkey-version and CMake's SPIDERMONKEY_VERSION.
 #
 #  Include AFTER common.mk.
 # =============================================================================
@@ -17,7 +17,7 @@ ifeq ($(PLATFORM),freebsd)
   JS ?= 0
 endif
 JS                   ?= 1
-SPIDERMONKEY_VERSION ?= 60
+SPIDERMONKEY_VERSION ?= 140
 
 ifeq ($(JS),1)
   ifeq ($(strip $(jspidermonkey_home)),)
