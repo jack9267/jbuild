@@ -59,6 +59,9 @@ if [ -n "$ASSET" ]; then
 		exit 1
 	fi
 	tar -xzf "$WORK/premake.tar.gz" -C "$WORK"
+	# The macOS archives hold it without its execute bit: without this it never runs, and every Mac built it from
+	# source instead.
+	chmod +x "$WORK/premake5"
 	if runs "$WORK/premake5"; then
 		mv "$WORK/premake5" "$BIN"
 	else
@@ -75,13 +78,22 @@ if [ -z "$ASSET" ]; then
 		Darwin)                 PLATFORM=osx ;;
 		*)                      PLATFORM=linux ;;
 	esac
+	# premake's macOS bootstrap builds for its PLATFORM (--arch), which is x86 - 32-bit, which Apple's linker refuses -
+	# unless told otherwise. Its other platforms ignore it.
+	ARCH=
+	if [ "$PLATFORM" = osx ]; then
+		case "$(uname -m)" in
+			arm64) ARCH=PLATFORM=ARM64 ;;
+			*)     ARCH=PLATFORM=x86_64 ;;
+		esac
+	fi
 	if command -v gmake >/dev/null 2>&1; then GMAKE=gmake; else GMAKE=make; fi
 	echo "premake.sh: building premake $VERSION from source ($PLATFORM) - once, it takes a while" >&2
 	download "https://github.com/premake/premake-core/archive/refs/tags/v$VERSION.tar.gz" "$WORK/src.tar.gz"
 	tar -xzf "$WORK/src.tar.gz" -C "$WORK"
 	# Run from make, this inherits its command-line variables (MAKEFLAGS): TARGET=freebsd or android would become
 	# premake's own TARGET, and its bootstrap fails ("No rule to make target ... needed by 'freebsd'").
-	(cd "$WORK/premake-core-$VERSION" && MAKEFLAGS= MFLAGS= MAKELEVEL= $GMAKE -f Bootstrap.mak "$PLATFORM" >&2)
+	(cd "$WORK/premake-core-$VERSION" && MAKEFLAGS= MFLAGS= MAKELEVEL= $GMAKE -f Bootstrap.mak "$PLATFORM" $ARCH >&2)
 	mv "$WORK/premake-core-$VERSION/bin/release/premake5" "$BIN"
 fi
 
