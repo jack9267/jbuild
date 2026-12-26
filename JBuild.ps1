@@ -721,7 +721,13 @@ foreach ($cfg in $buildConfigs) {
         Write-Host "$(Tag $msbuildTarget.ToLower() '1;34') $cfg / $plat"
         Write-Host ''
         # /nodeReuse:false: otherwise each pass's worker nodes stay alive after it, waiting to be reused.
-        & $msbuild $solution.FullName "/t:$msbuildTarget" "/p:Configuration=$cfg" "/p:Platform=$plat" /v:minimal /nologo /m /nodeReuse:false
+        # PreferredToolArchitecture=x64: run the 64-bit-hosted compiler and linker whatever the target platform is, so
+        # the LTCG "Generating code" pass has a full 64-bit heap. The 32-bit cl.exe runs out of heap space (fatal C1002)
+        # when it whole-program-optimises a large link - a Win32 release with many static libs - and only the LINKER,
+        # not the LTCG compiler, auto-restarts 64-bit on that, so the compiler's C1002 fails the build. Codegen is
+        # identical (the target platform is unchanged); the x64-hosted tools ship with the same x64/x86 build-tools
+        # component this script already requires above.
+        & $msbuild $solution.FullName "/t:$msbuildTarget" "/p:Configuration=$cfg" "/p:Platform=$plat" /p:PreferredToolArchitecture=x64 /v:minimal /nologo /m /nodeReuse:false
         if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
     }
 }
