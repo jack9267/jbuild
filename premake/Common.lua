@@ -17,9 +17,6 @@ include "Make.lua"
 -- `otherwise` ends the error when it cannot be fetched. Never a tool committed: see CLAUDE.md.
 JBUILD_TOOLS = path.getabsolute(_SCRIPT_DIR .. "/../tools")
 
--- Headers jbuild forces into every file it builds (common_workspace)
-JBUILD_INCLUDE = path.getabsolute(_SCRIPT_DIR .. "/../include")
-
 function jbuild_fetch(tool, otherwise)
 	local root = JBUILD_TOOLS .. "/" .. tool.name .. "/" .. tool.version
 
@@ -211,28 +208,19 @@ function common_workspace()
 		"_USE_MATH_DEFINES=1",
 		"PSAPI_VERSION=1",
 		"_WINSOCK_DEPRECATED_NO_WARNINGS",
-		-- A failed STL check (_STL_VERIFY) calls abort(), not _invoke_watson: _invoke_watson fails fast,
-		-- past any invalid parameter handler and the unhandled exception filter, so a crash handler never
-		-- saw it and the program just vanished. abort() raises SIGABRT, which a crash handler can catch.
-		"_MSVC_STL_USE_ABORT_AS_DOOM_FUNCTION",
-		-- rand_s is declared only when this comes before stdlib.h, which StlAbort.h (below) now always
-		-- is. Empty, as the headers that define it themselves (Galactic's GalacticWin32.h, mongoose)
-		-- define it, so theirs is no redefinition.
+		-- A failed STL hardening check (_STL_VERIFY) calls __debugbreak() rather than the default
+		-- _invoke_watson, which fails fast (__fastfail) past every invalid-parameter handler and the
+		-- unhandled-exception filter - so a crash handler never saw it and the program just vanished. An
+		-- int 3 raises EXCEPTION_BREAKPOINT, which a SetUnhandledExceptionFilter handler catches and dumps.
+		-- _MSVC_STL_DOOM_FUNCTION is yvals.h's own hook (guarded with #ifndef, so ours wins); __debugbreak
+		-- is a compiler intrinsic needing no declaration, so nothing is force-included - where ::abort()
+		-- would need <cstdlib> in scope wherever the STL expands the call.
+		"_MSVC_STL_DOOM_FUNCTION(mesg)=__debugbreak()",
+		-- rand_s is declared only where _CRT_RAND_S is defined before stdlib.h; a command-line define
+		-- always is. Empty, as the headers that define it themselves (Galactic's GalacticWin32.h,
+		-- mongoose) define it, so theirs is no redefinition.
 		"_CRT_RAND_S="
 	}
-
-	-- That define makes the STL call ::abort() but declare nothing (yvals.h only names it), so a file
-	-- whose first include is an STL header with a check in it - <atomic>, in RadioTest - failed to
-	-- compile in Debug ("'abort' is not a member of the global namespace"). StlAbort.h gives every C++
-	-- file the CRT's declaration first; C files get nothing from it, as stdlib.h there also defines
-	-- min and max. The Makefiles leave out what the workspace forces (Make.lua): Windows' build alone.
-	--
-	-- Forced by its bare name and found on the include path: premake writes a forced include's path
-	-- relative to the project (..\..\jbuild\include\StlAbort.h), and cl looks for a relative /FI from
-	-- each source's own folder and each /I, never the project's - so it was found only from a source
-	-- exactly two folders below the root, as Galactic's src/<Module>/ are, and not from one deeper.
-	includedirs { JBUILD_INCLUDE }
-	forceincludes { "StlAbort.h" }
 
 	-- Workspace scope, searched BEFORE anything a project links: the linker takes the first
 	-- definition found, so a static lib defining a Windows API name wins if first - SpiderMonkey's
