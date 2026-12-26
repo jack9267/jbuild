@@ -214,8 +214,11 @@ function common_workspace()
 		-- int 3 raises EXCEPTION_BREAKPOINT, which a SetUnhandledExceptionFilter handler catches and dumps.
 		-- _MSVC_STL_DOOM_FUNCTION is yvals.h's own hook (guarded with #ifndef, so ours wins); __debugbreak
 		-- is a compiler intrinsic needing no declaration, so nothing is force-included - where ::abort()
-		-- would need <cstdlib> in scope wherever the STL expands the call.
-		"_MSVC_STL_DOOM_FUNCTION(mesg)=__debugbreak()",
+		-- would need <cstdlib> in scope wherever the STL expands the call. It is object-like on purpose:
+		-- cl's /D takes no function-like macro (the traditional preprocessor drops one silently,
+		-- /Zc:preprocessor with C5102), so the STL's _MSVC_STL_DOOM_FUNCTION(mesg) expands to
+		-- __debugbreak(),(void)(mesg).
+		"_MSVC_STL_DOOM_FUNCTION=__debugbreak(),(void)",
 		-- rand_s is declared only where _CRT_RAND_S is defined before stdlib.h; a command-line define
 		-- always is. Empty, as the headers that define it themselves (Galactic's GalacticWin32.h,
 		-- mongoose) define it, so theirs is no redefinition.
