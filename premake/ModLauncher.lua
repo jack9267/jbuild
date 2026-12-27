@@ -6,6 +6,7 @@
 --     modlauncher_links { "ModLauncher", "HackSupport" }   -- in a project that uses them
 --     modlauncher_copy_xlive()                   -- in ONE project per output directory
 --     modlauncher_copy_updater()                 -- likewise, for a launcher that updates itself
+--     modlauncher_copy_discord()                 -- likewise, for one with the Discord hack
 
 -- Where its libraries and runtime files are, without the configuration, which callers add.
 MODLAUNCHER_LIBS = "$(jmodlauncher_home)\\Lib\\$(PlatformTarget)\\$(PlatformToolset)_static"
@@ -38,6 +39,16 @@ end
 -- the game's imports itself, gives it the one its own build goes with.
 function modlauncher_copy_xlive()
 	copy_dependency(MODLAUNCHER_LIBS, "xlive")
+end
+
+-- discord_game_sdk.dll, which the Discord hack loads from beside the launcher: ModLauncher's vendor copy, one for
+-- every configuration. x86 only - every game the hack runs in is 32-bit.
+function modlauncher_copy_discord()
+	filter { "architecture:x86" }
+		postbuildcommands {
+			'{COPYFILE} "$(jmodlauncher_home)\\vendor\\discord_game_sdk\\lib\\x86\\discord_game_sdk.dll" "%{cfg.targetdir}"',
+		}
+	filter {}
 end
 
 -- ModLauncher's Updater (Updater_d.exe in Debug), which a launcher runs to replace itself. An exe, so not
