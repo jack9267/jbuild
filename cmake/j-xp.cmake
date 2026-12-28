@@ -3,7 +3,7 @@
 #   YY-Thunks   an object defining the __imp__ symbols for Win32 APIs XP lacks
 # So SUPPORT_WINXP (the output runs on XP) and USING_XP_TOOLSET (the build uses v141_xp) differ:
 #   vendor/WindowsSDK-xp-shim   USING_XP_TOOLSET  only that SDK lacks VersionHelpers.h etc.
-#   /Zc:threadSafeInit-         SUPPORT_WINXP     magic statics break in a LoadLibrary'd DLL on XP
+#   /Zc:threadSafeInit-         SUPPORT_WINXP     magic statics break in a LoadLibrary'd DLL on XP (not with USE_YY_THUNKS_TLS)
 #   this file                   both              v141_xp needs none of it
 
 if(MSVC AND CMAKE_VS_PLATFORM_TOOLSET MATCHES ".*_xp$")
@@ -19,9 +19,9 @@ option(SUPPORT_WINXP "Produce binaries that run on Windows XP" ${USING_XP_TOOLSE
 # redistribute, and ~130 KB smaller per binary than the static CRT.
 option(USE_MSVCRT "Link Windows' own msvcrt.dll as the CRT, through VC-LTL5" OFF)
 
-# XP's loader never patches a LoadLibrary'd module's _tls_index, breaking its thread_local. Off:
-# a consumer's load-time TLS fixup handles it, and Galactic has no thread_local. Replaces
-# the DLL's entry point.
+# XP's loader never patches a LoadLibrary'd module's _tls_index, breaking its thread_local and magic
+# statics' guard. Off here (premake's --yy-thunks-tls is on by default); on, a DLL's thread_local works
+# and j-common.cmake keeps magic statics thread-safe. Replaces the DLL's entry point.
 option(USE_YY_THUNKS_TLS "Let YY-Thunks initialise a DLL's own TLS on XP" OFF)
 
 set(USE_VC_LTL false)

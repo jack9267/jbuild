@@ -56,7 +56,8 @@ local XP_SCRIPT_DIR = _SCRIPT_DIR
 --           Win2000 x86 nil: VC-LTL floors at XP and 2000's older msvcrt.dll (v6.10) lacks exports the
 --           XP bindings assume. Win2000 x64 is XP x64's, which does have it.
 --   xpEra   (per OS, not arch) true for the 2000/XP source flags Common.lua keys off support_winxp()
---           (/arch:IA32 for pre-SSE2 CPUs, /Zc:threadSafeInit- for the XP loader's TLS bug); Vista+ none.
+--           (/arch:IA32 for pre-SSE2 CPUs, /Zc:threadSafeInit- for the XP loader's TLS bug where YY-Thunks'
+--           TLS entry point isn't used - dll_tls_missing()); Vista+ none.
 -- Windows 2000 is best-effort/unverified: YY-Thunks ships a Win2K obj, but the static UCRT floors at XP,
 -- so the CRT may still reach for APIs 2000 lacks. XP is the first genuinely-proven rung.
 local TARGET_OS = {
@@ -172,10 +173,11 @@ function xp_options(defaults)
 	}
 
 	-- XP's loader never gives a LoadLibrary'd module a TLS index of its own: its _tls_index stays 0, the slot of
-	-- whatever the process started with, so its thread-local data lands in the executable's. Common.lua's
-	-- /Zc:threadSafeInit- only keeps function statics out of TLS; a DLL still has thread-local data, VC-LTL's
+	-- whatever the process started with, so its thread-local data lands in the executable's - VC-LTL's
 	-- per-thread C runtime state among it (seen 2026-11-04: an injected DLL's overwrote GTA IV's, which crashed).
-	-- So on by default; it takes an entry point that is not the CRT's, which hands the CRT's on.
+	-- So on by default; it takes an entry point that is not the CRT's, which hands the CRT's on. With it a DLL's
+	-- thread_local and function statics' thread-safe guard both work, so Common.lua leaves /Zc:threadSafeInit-
+	-- off (dll_tls_missing).
 	newoption {
 		trigger = "yy-thunks-tls",
 		value = "VALUE",
@@ -199,7 +201,7 @@ end
 -- and must follow the richer one:
 --
 --   /Zc:threadSafeInit-   a magic static's TLS guard breaks in a LoadLibrary'd DLL on XP WHATEVER
---                         BUILT IT, so this is the question it wants
+--                         BUILT IT, unless YY-Thunks gives the DLL its TLS (dll_tls_missing, below)
 --   /arch:IA32            XP-capable processors include ones with no SSE2 - again about where the
 --                         binary lands, not the compiler
 --
@@ -208,6 +210,12 @@ end
 -- common_workspace() reaches this one as long as XP.lua was included first - which the guard below insists on.
 if support_winxp == nil then
 	error("XP.lua must be included after Common.lua - it takes over that file's support_winxp().")
+end
+
+-- Replaces Common.lua's as support_winxp() does: a DLL for XP has TLS of its own only through YY-Thunks'
+-- entry point, which is linked where needs_downlevel() (never under an _xp toolset) and --yy-thunks-tls is on.
+function dll_tls_missing()
+	return support_winxp() and (using_xp_toolset() or _OPTIONS["yy-thunks-tls"] ~= "on")
 end
 
 function support_winxp()

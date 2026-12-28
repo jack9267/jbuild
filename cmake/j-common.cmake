@@ -156,9 +156,10 @@ if(MSVC)
 	add_definitions(-DPSAPI_VERSION=1)
 
 	# Prevent static variables from being thread local storage
-	if(MSVC_VERSION GREATER_EQUAL 1900 AND SUPPORT_WINXP AND NOT WINXP_SUPPORTS_TLS)
-		# Magic statics use a TLS-based guard that breaks in DLLs loaded with
-		# LoadLibrary on XP. Executables are fine, so only disable it for libraries.
+	if(MSVC_VERSION GREATER_EQUAL 1900 AND SUPPORT_WINXP AND NOT WINXP_SUPPORTS_TLS AND NOT (USE_YY_THUNKS AND USE_YY_THUNKS_TLS))
+		# Magic statics use a TLS-based guard that breaks in DLLs loaded with LoadLibrary on XP, unless
+		# YY-Thunks' entry point gives the DLL its TLS (USE_YY_THUNKS_TLS). Executables are fine, so only
+		# disable it for libraries.
 		add_compile_options("$<$<NOT:$<STREQUAL:$<TARGET_PROPERTY:TYPE>,EXECUTABLE>>:/Zc:threadSafeInit->")
 	endif()
 

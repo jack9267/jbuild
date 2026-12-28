@@ -153,6 +153,13 @@ function support_winxp()
 	return _OPTIONS["toolset"]:match("_xp$") ~= nil
 end
 
+-- A DLL that would get no TLS of its own: on XP, unless something gives it some. Only then must function
+-- statics' thread-safe guard go (common_workspace). XP.lua replaces this, as it does support_winxp(), with
+-- the answer that knows about YY-Thunks' TLS entry point.
+function dll_tls_missing()
+	return support_winxp()
+end
+
 -- IT FOLLOWS THE TOOLSET: a toolset ending _xp runs on XP, and XP-capable processors include ones
 -- with no SSE2. A consumer reaches the same answer the long way, passing -DNO_ENHANCED_INSTRUCTIONS=ON by
 -- hand.
@@ -355,14 +362,15 @@ function common_workspace()
 	end
 
 	-- MAGIC STATICS USE A TLS GUARD, AND TLS IS THE XP TRAP. A function-local static (VS2015+) gets a
-	-- thread-safe init guard built on TLS, and a DLL using static TLS fails to load on XP when brought
-	-- in with LoadLibrary - the loader does not extend the TLS directory for a module loaded after
-	-- process start. Executables are unaffected, so this goes on everything that is not one.
+	-- thread-safe init guard built on TLS, and XP's loader gives a module brought in with LoadLibrary
+	-- no TLS of its own. Executables are unaffected, so this goes on everything that is not one - but
+	-- only where nothing gives a DLL its TLS: YY-Thunks' entry point does (XP.lua's --yy-thunks-tls, on
+	-- by default), and with it the guard is safe, so function statics stay thread-safe there.
 	--
 	-- PREVENTIVE, not a fix: ddraw.dll has an empty Thread Storage Directory today and both hosts
 	-- import it statically - one function-local static away from not being, and the cost of finding
 	-- out on XP is a DLL that will not load.
-	if support_winxp() then
+	if dll_tls_missing() then
 		filter { "not kind:ConsoleApp", "not kind:WindowedApp" }
 			buildoptions { "/Zc:threadSafeInit-" }
 
