@@ -62,6 +62,12 @@ build, install, and link, across three generators that must stay in lockstep. Th
   `winxp-modern` preset (CMake `j-xp.cmake`) and `--support-winxp` (premake `XP.lua`), with subsystem 5.01
   (x86) / 5.02 (x64). `v141_xp` (VS2017 targets) still reaches XP the old way and is offered too; both produce
   equivalent output.
+- **`/Zc:threadSafeInit-` only where a DLL gets no TLS** (2026-12-28, `dll_tls_missing()`): XP's loader gives a
+  `LoadLibrary`'d DLL none, which broke function statics' thread-safe guard; YY-Thunks' entry point (`--yy-thunks-tls`,
+  on by default) gives it its own, so the flag goes on non-executables only under a `_xp` toolset (no YY-Thunks) or
+  with that option off. Common.lua's `dll_tls_missing()` is `support_winxp()`; XP.lua replaces it, as it replaces
+  `support_winxp()`. CMake: `SUPPORT_WINXP AND NOT (USE_YY_THUNKS AND USE_YY_THUNKS_TLS)`, whose TLS option is still
+  off by default.
 - **`--target-os` (premake `XP.lua`) supersedes `--support-winxp`:** it names the OLDEST Windows the binaries
   must run on — `win2000`/`winxp`/`vista`/`win7`/`win8`/`win81`/`win10`/`win11` — and sets the subsystem
   version, YY-Thunks object, and VC-LTL tier PER ARCH from one table. Notably x64 has no floor below XP x64
